@@ -48,7 +48,7 @@ app/src/main/java/app/orchard/tv/
 ├── system/
 │   ├── SystemState.kt       SystemProbe：网络、音量、桌面状态、设置入口、信号源（TvInputManager + 小米路由 + 机型修正；没有框架信号源时按厂商兜底，当贝 Huanglong 投影走 `com.huanglong.tvui` 的 `SourceName`，#1477；安卓 14 极米的 HDMI passthrough 没人接时走 xhplayer `sw=HDMI<n>`，#1483；控制中心打开时重读一次）
 │   ├── VidaaSiloSources.kt  旧海信 VIDAA 4.1（安卓 5.1，Hi3751V551）的信号源：读 `/system/etc/silo_config.xml`，用不带包名的 `SILO_SWITCH_EVENT` 广播切 HDMI 1/2、电视直播（#1386，报告人从普通 App 身份实测）
-│   ├── Brightness.kt        亮度：小米 picture_backlight / 海信激光 HisenseLaserPanel / 标准 screen_brightness / TCL 走面板
+│   ├── Brightness.kt        亮度：小米 picture_backlight（有 xiaomi_picture_backlight 时读它、两个都写，红米 27U #1752）/ 海信激光 HisenseLaserPanel / 标准 screen_brightness / TCL 走面板
 │   ├── DeviceProfile.kt     按机型的修正（数据在 assets/devices.json），这台电视自己的修正可以覆盖它
 │   └── Diagnostics.kt       给 GitHub issue 用的诊断报告（手机页「反馈问题」、`dumpsys activity …MainActivity report`、tools/report.sh）
 ├── guard/
@@ -150,7 +150,7 @@ Logo 的大小统一：先在 256×256 的采样里找出 Logo 的范围，再�
 
 ## 个性化：壁纸、屏保、焦点样式、天气
 
-控制中心的「个性化」打开 `WallpaperSheet`，按「看得到的效果」从上到下分组：壁纸（一行缩略图：航拍、每日一图、我的照片（两张以上时加「每天换」）、6 张内置图 `Wallpapers.FEATURED_BUILTINS`、跟随 App；以前的每日图和其余内置图只在被选中时出现；行下面一条说明跟着聚焦的卡片变）、主屏幕（三张卡片：布局/第二排/底板/App 名称/隐藏的 App；时钟位置和大小；焦点样式和按键声音）、屏幕保护程序（类型和立即开始、开始时间）、天气（只读）、家长密码。除壁纸外都是 tvOS 设置那样的分组卡片，一行一个设置，左边名称、右边选项；每组下面一条说明，跟着组里聚焦的那一行变（`Group` / `SettingRow`），说明区固定两行高，焦点移动时面板不跳。天气的城市在手机页设置。右边是手机扫码卡片。焦点移到最后一行「家长密码」时，面板滚到底，让它下面的说明也露出来。
+控制中心的「个性化」打开 `WallpaperSheet`，按「看得到的效果」从上到下分组：壁纸（一行缩略图：航拍、每日一图、我的照片（两张以上时加「每天换」）、6 张内置图 `Wallpapers.FEATURED_BUILTINS`、跟随 App；以前的每日图和其余内置图只在被选中时出现；行下面一条说明跟着聚焦的卡片变）、主屏幕（三张卡片：布局/第二排/底板/App 名称/隐藏的 App；时钟位置和大小；焦点样式和按键声音）、屏幕保护程序（类型和立即开始、开始时间）、天气（只读）。每组卡片下面一条说明：焦点所在那一行的；一行里各选项意思不同的（焦点样式、按键声音、效果、屏保类型）说明跟着焦点所在的选项，不按已选的值（#1782，Lite 同样）、家长密码。除壁纸外都是 tvOS 设置那样的分组卡片，一行一个设置，左边名称、右边选项；每组下面一条说明，跟着组里聚焦的那一行变（`Group` / `SettingRow`），说明区固定两行高，焦点移动时面板不跳。天气的城市在手机页设置。右边是手机扫码卡片。焦点移到最后一行「家长密码」时，面板滚到底，让它下面的说明也露出来。
 
 「隐藏的 App」从控制中心挪到了这里：点开是原来的 `HiddenAppsSheet`，返回回到个性化；设了家长密码时先输密码。
 
@@ -232,7 +232,7 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
 
 ## 诊断报告（system/Diagnostics.kt）
 
-给维护者没有的电视用：机型、固件指纹、屏幕和内存、HOME 解析和所有候选、守护看着的原桌面、守护和通知监听的状态、各项授权、屏保和按键音设置、亮度、`TvInputManager` 的输入和 Aerial 显示的信号源、Aerial 认识的厂商包（只列这些，不列全部 App）、天气状态（`Weather.diagnostics`：有没有显示、上次取到和尝试的时间、结果、是否还在请求，不含城市和坐标，#1506）、DiagLog 最近 150 行、本进程 Aerial 各 tag 的 logcat（不含 AerialWeather，里面有城市）。日志里的 IP、MAC、手机页令牌打码。不收集账号、序列号、Wi-Fi 名称、天气城市。
+给维护者没有的电视用：机型、固件指纹、屏幕和内存、HOME 解析和所有候选、守护看着的原桌面、守护和通知监听的状态、各项授权、屏保和按键音设置、TCL 的开机进入（`boot_app_*`，有这两项或 `install.sh` 记过原值时才打印；App 自己写不了这两项私有系统设置，#1781）、亮度、`TvInputManager` 的输入和 Aerial 显示的信号源、Aerial 认识的厂商包（只列这些，不列全部 App）、天气状态（`Weather.diagnostics`：有没有显示、上次取到和尝试的时间、结果、是否还在请求，不含城市和坐标，#1506）、DiagLog 最近 150 行、本进程 Aerial 各 tag 的 logcat（不含 AerialWeather，里面有城市）。日志里的 IP、MAC、手机页令牌打码。不收集账号、序列号、Wi-Fi 名称、天气城市。
 
 三个出口：手机页 `GET api/diagnostics`（页面最下面「反馈问题」，可复制，局域网 HTTP 没有 `navigator.clipboard`，用 `execCommand`）；`adb shell dumpsys activity app.orchard.tv/.MainActivity report`；`tools/report.sh` 在它前面再加只有 shell 能读的：getprop、包信息和 appops、HOME 候选和 role、相关 settings、无障碍绑定、tv_input 硬件、系统服务里关于 Aerial 的 logcat（只按 tag 取：小米应用商店会在日志里打印已装 App 列表）。
 
@@ -279,6 +279,8 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
 
 控制中心 → 信号源 → 信号源设置 →「开机时打开」（`AerialSettings.bootSource`，issue #25）。也可以开机打开一个 App（`AerialSettings.bootApp`，按包名，比如直播 App，一般会接着播上次的频道）：在主屏幕长按 App 或信号源磁贴，选「开机时打开」，再选一次是「开机时不再打开」；两者只能有一个，信号源设置页里选了 App 时显示在列表里，选「不打开」清除。设了开机打开的对象时，控制中心主页「个性化」下面多一行「开机时打开 ……›」，点进信号源设置。每次选择、更换、取消，屏幕顶部都出现一条玻璃提示，4 秒后消失（`HomeViewModel.chooseBootTarget` / `notify`，`Overlays.NoticeBanner`），更换时写明换掉的是哪个。国内电视的「开机」大多是从待机唤醒，所以三条路径都会触发 `MainActivity.openBootSource`：真重启后第一次启动（按 `Settings.Global.BOOT_COUNT` 每次开机只开一次）；守护在亮屏、复活或开机后把 Aerial 拉回前台时带上 `EXTRA_WOKE`（Aerial 被杀掉的小米）；Aerial 本来就在前台时自己收到的亮屏广播（TCL）。15 秒内重复触发只开一次。另外每次开机、每次唤醒（中间屏幕关过）最多开一次（`system/BootOpen.kt`，#766）：打开的时间和最近一次息屏（MainActivity 和守护都记）存在 `system` 偏好里，按开机时刻（墙钟 − elapsedRealtime，允许 2 分钟误差）区分是不是这次开机；酷开杀掉 Aerial 后从 App 回来是冷启动，守护又当成唤醒，以前会再开一次，形成循环。Lite 只按开机记。如果唤醒时 CEC 已经切到了某个信号源，守护不会拉回 Aerial，这一次也就不再打开设定的信号源。 另外两条补充（#963 #964）：开机目标打开 60 秒内被原桌面的任意界面盖住（PatchWall 的 `BootActivity`，或先于它出现的主页 Activity）时，守护带 `EXTRA_REOPEN_BOOT` 拉回 Aerial，Aerial 跳过「只开一次」再开一次（`HomeGuardService.bootTargetCovered`，开机窗口内、最近 5 秒没按过主页键才算；按主页键要的是 Aerial）；进程启动 3 分钟内第一次 resume 时，如果上次打开之后电视睡过（`BootOpen.dueAfterColdWake`，内核休眠时间），也打开一次——小米待机时结束 Aerial，唤醒是冷启动，亮屏广播和 `EXTRA_WOKE` 都会错过。守护在屏幕关着时被绑定（待机中被复活）就记一次息屏（`BootOpen.noteStartedInStandby`），这一条和「上次打开后有过息屏」也算唤醒：小米 ASTP0（安卓 9）从桌面待机时，小米在 Aerial 收到息屏广播前就结束了它，45 秒待机内核又没睡够 30 秒，6 次唤醒都没打开（#964，未真机验证）。
 
+守护看到原桌面盖在刚打开的开机对象上时会再打开一次（`bootTargetCovered`，#963）。一次打开最多补开一次（`BootOpen.noteOpened(again)` 记下这次是补开），开机对象打开之后守护的按键过滤见过按键也不补开：酷开 8A001_J3 上从开机 App 按返回，露出的是 Aerial 被强停后留下的酷开桌面，被当成「盖住」，一分钟里重开四次（#1855）。
+
 「每次开机 / 每次唤醒打开一次」由 `BootOpen` 判断：打开时记下 elapsed 时间和「这次开机累计休眠了多久」（elapsedRealtime − uptimeMillis）。之后关过屏（收到 SCREEN_OFF），或者累计休眠多了 30 秒以上（深度待机，小米 MFTR0 待机时 Aerial 被结束、收不到关屏广播，PR #881），就算又到期了。
 
 ## 遥控器按键
@@ -314,12 +316,12 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
 运行：HomeGuardService
   - 按键表弄错的遥控器主页键也当 HOME（`isStrayHome`）：扫描码 102 被通用表映射成 MOVE_HOME（只认没有字母键的设备，小米 4A 蓝牙遥控 2717:32b8，#1396），或 102 / 172 成了 UNKNOWN（海尔 HaierTV-RC，#1388）。安卓 9 模拟器上用 `hid` 造的遥控器验证过 MOVE_HOME，带字母的键盘不受影响
   - 长按主页键发 TCL 的多任务广播后 4 秒内 cyberui 的 MainActivity 到前台 → 当成多任务（鹤 6 Plus T966D5、Q9L Pro 的多任务在桌面主界面里，#1402 #1369），`allowStockLauncher`
-  - 双击 / 长按主页键打开多任务的顺序（`openRecents`）：小米 SystemUI 服务 → TCL 桌面的广播 → 当贝 `SHOW_RECENTS_FOR_USER` → 自带多任务页的固件的 Activity（创维 / 腾讯极光 A4141 的 `recentsmanager`，#1463；只开导出、不要权限的。当贝 DBX5 Ultra 桌面里的 `ChildRecentActivity` 是观看记录，不算，#1525）→ `GLOBAL_ACTION_RECENTS`。
+  - 双击 / 长按主页键打开多任务的顺序（`openRecents`）：小米 SystemUI 服务 → TCL 桌面的广播 → 当贝 `SHOW_RECENTS_FOR_USER` → 自带多任务页的固件的 Activity（创维 / 腾讯极光 A4141 的 `recentsmanager`，#1463；只开导出、不要权限的。当贝 DBX5 Ultra 桌面里的 `ChildRecentActivity` 是观看记录，不算，#1525）→ `GLOBAL_ACTION_RECENTS`。原桌面在拉回后 1 秒内又上来时排一次复查（`stockHomeRecheck`）；复查时最后一个窗口是 SystemUI 这类没有启动入口的包（最近任务退场）不算「用户开了别的 App」，照样拉回（#1798）。
   - 守护拦下的主页键一直拦到它抬起（最多 10 秒，`homeDownTakenAt`）：安卓 12+ 只在 Aerial 在前台时过滤，长按打开多任务后 Aerial 退后，抬起曾交给系统、成了一次新的主页键，把多任务关掉（T966D5 1.89 日志，#1402；Google TV 安卓 13 模拟器上用 `hid` 遥控器长按、同时打开设置复现并验证）
   - 开机、唤醒、复活时前台是 Home 选择框（极米的 `.resolver.ResolverActivity`，或安卓自己的 `android/com.android.internal.app.ResolverActivity`，大眼橙 C3 Ultra #1401）→ 和原桌面一样拉回 Aerial（`isHomeChooser`）
   - 主页键后选择框到前台（极米首选记录被作废时，#44 #1474，PR #1523）：盖在 Aerial 上 → 只发一个返回键关框，Aerial 自己回来；盖在别的 App 上 → 关框后再发一次 HOME，由系统完成切换（不经过安卓 5 秒的切换保护）。每次按键只答一次（`chooserBackFor`），自己补的 HOME 在 `DOUBLE_HOME_MS` 内不算新按键（`chooserHomeAt`）；关不掉时到 `FRONT_AFTER_HOME_MS` 照旧 `goHome()`。
   - 复活后只靠用量统计认出前台 App、又没有窗口事件时，每 2 秒再查一次用量统计，2 分钟内它退到后台且后面没有 App 就拉回 Aerial（`watchUnseenApp`，乐视 X50 NativeActivity 退出不发窗口事件，#1023）
-  - onKeyEvent(HOME) → 不是默认桌面时吞掉按键，打开 Aerial（Android 11 及以下一直开着按键过滤，见 filterKeys；接着手柄 `SOURCE_GAMEPAD` 且前台是别的 App 时不过滤，#774：过滤时每个手柄事件都要经 system_server 主线程重新注入，MFTR0 安卓 11 串流时卡死重启。不看 joystick 位：TCL MT5879 的红外接收器带这一位；厂商和产品 ID 都是 0x0001 的内置输入（`aml_keypad`、`Hi keyboard`、小米 AETP0 的 `ir_keypad` #1423）不算；名字里带 virtual 的设备也不算，索尼的语音搜索设备 `virtual-search` 自称手柄，#840）；插着外接鼠标（安卓 10+ `InputDevice.isExternal`、非虚拟、带 `SOURCE_MOUSE`）时，在装有 PatchWall 或小米系统界面的电视上所有界面都不过滤（#1039：TCL 75Q10L 插鼠标开着过滤不卡，关掉反而主页键先闪 TCL 桌面），Aerial 首页也一样，#988：MFTR0 安卓 11 上蓝牙鼠标走同一条注入路径卡死重启；TCL MT5879 自带的 `gIrTouch_Mouse` 不是外接，不算）；以及「插鼠标时开着过滤、3 分钟内同一次开机里 Aerial 换了新进程重新绑定」过一次的固件（`mouseDownedSystem`，按 Build.FINGERPRINT 记在 prefs `guard_mouse_downed_system`）：TCL TC8000 安卓 11 改过的 `InputFilterHost.sendInputEvent` 把鼠标的 MotionEvent 强转 KeyEvent，system_server 崩（#1109），事先看不出来，第一次崩过才记住。守护状态行 `mouseDowned=`
+  - onKeyEvent(HOME) → 不是默认桌面时吞掉按键，打开 Aerial（Android 11 及以下一直开着按键过滤，见 filterKeys；接着手柄 `SOURCE_GAMEPAD` 且前台是别的 App 时不过滤，#774：过滤时每个手柄事件都要经 system_server 主线程重新注入，MFTR0 安卓 11 串流时卡死重启；在装有 PatchWall 或小米系统界面的电视上，接着手柄时 Aerial 在前台也不过滤（`padHang`，#1882：MFTR0 安卓 11 接 Xbox 手柄，在 Aerial 首页按手柄键同样卡死重启）。不看 joystick 位：TCL MT5879 的红外接收器带这一位；厂商和产品 ID 都是 0x0001 的内置输入（`aml_keypad`、`Hi keyboard`、小米 AETP0 的 `ir_keypad` #1423）不算；名字里带 virtual 的设备也不算，索尼的语音搜索设备 `virtual-search` 自称手柄，#840）；只在主页键已被接住、还没抬起时例外，照样过滤到抬起：SHIELD 双击打开 SystemUI 的最近任务后，过滤在抬起前 16 ms 停掉，抬起交给系统，系统打开了原桌面（#1798）；插着外接鼠标（安卓 10+ `InputDevice.isExternal`、非虚拟、带 `SOURCE_MOUSE`）时，在装有 PatchWall 或小米系统界面的电视上所有界面都不过滤（#1039：TCL 75Q10L 插鼠标开着过滤不卡，关掉反而主页键先闪 TCL 桌面），Aerial 首页也一样，#988：MFTR0 安卓 11 上蓝牙鼠标走同一条注入路径卡死重启；TCL MT5879 自带的 `gIrTouch_Mouse` 不是外接，不算）；以及「插鼠标时开着过滤、3 分钟内同一次开机里 Aerial 换了新进程重新绑定」过一次的固件（`mouseDownedSystem`，按 Build.FINGERPRINT 记在 prefs `guard_mouse_downed_system`）：TCL TC8000 安卓 11 改过的 `InputFilterHost.sendInputEvent` 把鼠标的 MotionEvent 强转 KeyEvent，system_server 崩（#1109），事先看不出来，第一次崩过才记住。守护状态行 `mouseDowned=`
   - 守护「聋」了（#651）：重启无障碍在安卓 6 以上改成把 Aerial 从列表拿出再放回（只改 `accessibility_enabled` 不会重新绑定）；发现聋之后，按主页键起每 150 ms 查一次用量统计，直到收到窗口事件。开机复查时最后看到的窗口如果是负优先级的 HOME（开机向导、FallbackHome，`fallbackHomes`），当作前台未知，问用量统计（#701）。问用量统计时看最后一个移到前台的 Activity 之后有没有它自己的「移到后台」（`UsageFront`）：有且之后没有别的上来，就是前台空着，按原桌面在前台处理（乐视 X4-50 退出最后一个 App 后黑屏、没有窗口，#1023）
   - TYPE_WINDOW_STATE_CHANGED → 原桌面的 HOME Activity 到前台 → 打开 Aerial。原桌面（`stockHomes`）只算系统应用和系统解析到的默认桌面：自己装的、只是多声明了 HOME 的 App（天马G Pegasus，#1136）从 Aerial 打开后不拉回。Aerial 是默认桌面时一般不拦主页键，例外 `defaultHomeNeedsHomeFilter`：红米投影仪 Lite（`com.cvte.factory.at`）和 YunOS（`com.yunos.tv.homeshell`，海尔 HRA962X2 按主页键由 system_server 用 `yunostv_homeshell://start_home` 指名开优酷桌面，#883）
   - 解锁之后 Settings 的 `*.FallbackHome` 到前台（窗口事件，或主页键后用量统计）→ 当成没有可用桌面，打开 Aerial（`isFallbackHomeScreen`，峰米 #1213）；开机向导那类负优先级的 HOME 不算。
@@ -340,7 +342,7 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
   （「Aerial 的主页离开前台」「原桌面到前台」两条记录按内核 boot id 判断是不是这次开机，没有 boot id 才看墙上时钟：开机后才从网络对时的电视，对时前写的记录被当成上次开机，开机窗口内「App 在前台就不动」失效，酷开 5S21 把 Aerial 拉到 App 前面、又把开机 App 重开一遍，#1430。`takeOverIfStockHomeInFront` 里前台未知、Aerial 是离开主页去 App 的、之后没见过原桌面也没熄屏，同样不动。）
 ```
 
-通知服务的启动恢复不只依赖 `onListenerConnected`：`RevivalListener.onCreate` 也启动有限次数的检查，在服务创建后约 5、10、20、35、65、125 秒检查用户是否解锁、守护是否绑定，最后再等 5 秒确认。已绑定就停止；尚未解锁只等待，不读凭据存储；解锁广播即使丢失也会由下一次检查发现。重绑复用 `GuardSetup.rebindIfStalled`，保留其他无障碍服务，并遵守 `guard_off_in_standby`。窗口耗尽后不再轮询；较晚才收到解锁或通知连接回调时可以启动新窗口。服务销毁取消尚未执行的检查。
+通知服务的启动恢复不只依赖 `onListenerConnected`：`RevivalListener.onCreate` 也启动有限次数的检查，在服务创建后约 5、10、20、35、65、125 秒检查用户是否解锁、守护是否绑定，最后再等 5 秒确认。已绑定就停止；尚未解锁只等待，不读凭据存储；解锁广播即使丢失也会由下一次检查发现。重绑复用 `GuardSetup.rebindIfStalled`，保留其他无障碍服务，并遵守 `guard_off_in_standby`。守护为待机自己退出时（`stepOutForStandby`）记下当时 Aerial 首页是否刚在前台（`steppedOutFromHome`）；是的话，唤醒加回后不走「Aerial 死时有 App 在前台，留着」那条，照常接管：TCL MT5879 V751 缺用量统计时唤醒停在 TCL 桌面（#1839）。窗口耗尽后不再轮询；较晚才收到解锁或通知连接回调时可以启动新窗口。服务销毁取消尚未执行的检查。
 
 `GuardSetup.ensureEnabled` 在确认户主已授予 `WRITE_SECURE_SETTINGS` 后，也会清除 Aerial 自己的 `BootReceiver` 禁用覆盖（不是修改别人的组件）。组件覆盖会跨 APK 更新保留；Android 8 的 ADB shell 不能改普通应用的单个组件，由应用自己恢复。恢复过程进 `DiagLog`；`adb shell dumpsys activity service app.orchard.tv/.guard.RevivalListener` 也打印重试状态和内存诊断，避免只能在首页已经打开后才能取日志。
 

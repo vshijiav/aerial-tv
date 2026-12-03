@@ -19,8 +19,8 @@ android {
         // Android 5.0. Compose 1.10 and later need 6.0, so the Compose BOM below stays on 1.9.
         minSdk = 21
         targetSdk = 34
-        versionCode = 166
-        versionName = "2.19-vshijiav.2"
+        versionCode = 177
+        versionName = "2.23-vshijiav.1"
         // Personal build: the official releases must not be offered while the weather and icon
         // editor PRs are still open upstream (pengchujin/aerial-tv#1620).
         buildConfigField("boolean", "OFFICIAL_UPDATES", "false")
